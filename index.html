@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Smoky Skewer | 3D Experience</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Include Three.js via CDN -->
+    <script src="https://cloudflare.com"></script>
+</head>
+<body>
+
+    <!-- 3D Canvas Background -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- UI Overlay Layer -->
+    <div class="content-overlay">
+        <header class="navbar">
+            <div class="logo">🔥 SKEWER<span>3D</span></div>
+            <nav>
+                <a href="#story">Our Story</a>
+                <a href="#menu">Menu</a>
+                <button class="btn-order">Order Online</button>
+            </nav>
+        </header>
+
+        <main class="hero">
+            <div class="hero-text">
+                <span class="tagline">Sizzling on the Grill</span>
+                <h1>Smoked to Perfection</h1>
+                <p>Move your mouse around to interact with the heat particles of our signature clay tandoor oven.</p>
+                <div class="cta-group">
+                    <a href="#menu" class="btn-primary">Explore Menu</a>
+                    <a href="#story" class="btn-secondary">Watch Story</a>
+                </div>
+            </div>
+
+            <!-- Interactive Floating Interactive Card -->
+            <div class="product-card-3d">
+                <div class="card-glass">
+                    <span class="badge">Today's Special</span>
+                    <h3>Seekh Kabab Deluxe</h3>
+                    <p>Infused with aromatic spices, fresh coriander, and grilled over pure charcoal.</p>
+                    <div class="price-row">
+                        <span class="price">₹349</span>
+                        <button class="add-btn">+</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Three.js 3D Engine Script -->
+    <script>
+        // Setup Scene, Camera, and Renderer
+        const canvas = document.querySelector('#webgl-canvas');
+        const scene = new THREE.Scene();
+        
+        // Fog gives depth to the dark charcoal background
+        scene.fog = new THREE.FogExp2('#110d0a', 0.015);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.z = 5;
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(new THREE.Color('#110d0a'));
+
+        // Geometry: Create a 3D Ring/Cylinder mimicking a glowing skewer/grill zone
+        const count = 1200;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+
+        // Mix fiery orange/red colors for the embers
+        const colorPalette = [
+            new THREE.Color('#ff4500'), // Orange Red
+            new THREE.Color('#ff8c00'), // Dark Orange
+            new THREE.Color('#ff0000'), // Red
+            new THREE.Color('#ffd700')  // Gold Sparks
+        ];
+
+        for(let i = 0; i < count * 3; i+=3) {
+            // Cylinder-like particle dispersion
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 1.5 + Math.random() * 1.0; 
+            
+            positions[i] = Math.cos(angle) * radius;       // X
+            positions[i+1] = (Math.random() - 0.5) * 6;    // Y
+            positions[i+2] = Math.sin(angle) * radius;     // Z
+
+            // Assign random fire color to each particle
+            const randomColor = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            colors[i] = randomColor.r;
+            colors[i+1] = randomColor.g;
+            colors[i+2] = randomColor.b;
+        }
+
+        const particleGeometry = new THREE.BufferGeometry();
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        particleGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        // Material for modern circular sparks
+        const particleMaterial = new THREE.PointsMaterial({
+            size: 0.04,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const fireParticles = new THREE.Points(particleGeometry, particleMaterial);
+        scene.add(fireParticles);
+
+        // Mouse Interaction Tracking
+        let mouseX = 0;
+        let mouseY = 0;
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX / window.innerWidth) - 0.5;
+            mouseY = (event.clientY / window.innerHeight) - 0.5;
+        });
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+
+        const animate = () => {
+            const elapsedTime = clock.getElapsedTime();
+
+            // Rotate the particle system smoothly to simulate rising embers
+            fireParticles.rotation.y = elapsedTime * 0.15;
+            fireParticles.rotation.x = elapsedTime * 0.05;
+
+            // Interactive camera parralax lagging behind mouse movement
+            camera.position.x += (mouseX * 2 - camera.position.x) * 0.05;
+            camera.position.y += (-mouseY * 2 - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+
+            renderer.render(scene, camera);
+            window.requestAnimationFrame(animate);
+        };
+
+        animate();
+
+        // Responsive handling
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
